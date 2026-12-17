@@ -51,12 +51,15 @@ python -m http.server 8000
 | **行動を編集** | 行動一覧の右端 `\|` ボタンをクリック → 名前・キー・色を変更 |
 | **行動を並べ替え** | 行動一覧の行をドラッグして上下に移動 |
 | **状態を保存** | `保存` ボタン → JSON ファイルをダウンロード（behaviors + intervals） |
-| **状態を読み込む** | `読込` ボタン → 保存した JSON を選択 → 同じ動画ファイルを再選択（必要に応じて） |
+| **状態を読み込む** | 先に同じ動画ファイルを選択 → 状態の `読込` ボタン → 保存した JSON を選択 |
 | **CSV をエクスポート** | `CSV ダウンロード` ボタン → CSV ファイルをダウンロード（完了した区間のみ） |
 
 ---
 
 **補足**
+
+- 動画を読み込むと既存の区間データが消去されます。区間がある場合は確認ダイアログが表示され、キャンセルすると動画・区間は変更されません。先に必要なデータを保存してください。
+- 行動テンプレートの読込は区間データを保持し、同じキーの行動名と色を更新します。テンプレートにないキーの区間は保持されますが、対応する行動がないためタイムラインには表示されません。
 
 ---
 
@@ -97,7 +100,7 @@ python -m http.server 8000
 
 **注意／トラブルシューティング**
 - ファイル入力は内部で `input.value` をクリアする処理があります。読み込み後に同じファイルを再選択する場合でも `change` イベントが発火するようになっています。
-- 保存された状態に含まれる `videoName` は実ファイルを保存しているわけではありません。復元後は同じ動画を手動で選択してください。
+- 保存された状態に含まれる `videoName` は実ファイルを保存しているわけではありません。復元時は必ずJSONより先に同じ動画を選択してください。
 - ブラウザのセキュリティやコーデックによっては一部動画が再生できないことがあります。再生できない場合は別のブラウザや動画フォーマット（例: mp4）をお試しください。
 
 ---
@@ -166,12 +169,14 @@ Open `http://localhost:8000/bas.html` in your browser.
 | **Edit a behavior** | Click `\|` button on the behavior row → Edit name/key/color |
 | **Reorder behaviors** | Drag behavior rows up and down |
 | **Save state** | Click `Save` → Download JSON file (behaviors + intervals) |
-| **Load state** | Click `Load` → Select saved JSON → Re-select the same video file if needed |
+| **Load state** | Load the same video first → Click the state `Load` button → Select saved JSON |
 | **Export to CSV** | Click `CSV Download` → Download CSV file (completed intervals only) |
 
 ---
 
 **Notes**
+- Loading a video clears existing intervals. If intervals exist, a confirmation dialog appears; canceling leaves the video and intervals unchanged. Save needed data first.
+- Loading a behavior template preserves intervals and updates names and colors for matching keys. Intervals with unmatched keys remain stored but are not displayed without a corresponding behavior.
 - Full state example (same as Japanese section):
 
 ```json
@@ -198,7 +203,7 @@ Open `http://localhost:8000/bas.html` in your browser.
 
 **Troubleshooting**
 - The file inputs are cleared programmatically after reading so selecting the same file again still triggers a `change` event.
-- `videoName` included in saved JSON is only metadata — the video file itself is not embedded. Re-select the same video file when restoring state.
+- `videoName` included in saved JSON is only metadata — the video file itself is not embedded. Load the same video before restoring the JSON state.
 - Some videos may not play in all browsers due to codec or security restrictions—try a different browser or a widely supported format such as MP4.
 
 ---
@@ -241,7 +246,7 @@ python -m http.server 8000
 - 編集: 行動一覧の右端の `|` ボタンで名前／キー／色を編集できます。
 - 並べ替え: 行動一覧の各行をドラッグして上下に並べ替えられます。
 - 保存: 「保存」ボタンで JSON をダウンロードします。種類は「状態（behaviors + intervals）」「行動テンプレート（behaviorsのみ）」「タイムラインのみ」で分かれています。
-- 読込: `読込` ボタンで保存した JSON を選択して復元します。ロード後は必要に応じて同じ動画ファイルを再選択して使用してください。
+- 読込: `読込` ボタンで保存した JSON を選択して復元します。状態・タイムラインの復元時は、必ず先に同じ動画を選択してください。
 - CSV: `CSV ダウンロード` で完了した区間のみを CSV にエクスポートします。
 
 ---
@@ -283,7 +288,7 @@ python -m http.server 8000
 
 **注意／トラブルシューティング**
 - ファイル入力は内部で `input.value` をクリアする処理があります。読み込み後に同じファイルを再選択する場合でも `change` イベントが発火するようになっています。
-- 保存された状態に含まれる `videoName` は実ファイルを保存しているわけではありません。復元後は同じ動画を手動で選択してください。
+- 保存された状態に含まれる `videoName` は実ファイルを保存しているわけではありません。復元時は必ずJSONより先に同じ動画を選択してください。
 - ブラウザのセキュリティやコーデックによっては一部動画が再生できないことがあります。再生できない場合は別のブラウザや動画フォーマット（例: mp4）をお試しください。
 
 ---
@@ -294,7 +299,7 @@ python -m http.server 8000
 
 ---
 
-ライセンス・著作権情報はこのリポジトリに明示されていません。利用に際して社内ポリシーや第三者ライブラリの要件を確認してください。
+本プロジェクトは MIT ライセンスです。詳細は `LICENSE` を参照してください。
 
 ---
 
