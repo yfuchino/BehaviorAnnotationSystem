@@ -1060,6 +1060,7 @@
             if (!file || loadingVideo) return;
             if (intervals.length && !confirm(t("msgConfirmVideoReset"))) return;
             loadingVideo = true;
+            video.pause();
             const candidate = document.createElement("video"), url = URL.createObjectURL(file);
             candidate.preload = "metadata";
             let finished = false;
@@ -1094,7 +1095,7 @@
         try { btnLoadTimeline.addEventListener('click', () => loadTimelineInput.click()); } catch (e) { }
         try { btnLoadBehaviors.addEventListener('click', () => loadBehaviorsInput.click()); } catch (e) { }
 
-        playBtn.addEventListener("click", () => { if (videoIdentity) video.play().catch(()=>alert(t("videoError"))); });
+        playBtn.addEventListener("click", () => { if (videoIdentity && !loadingVideo) video.play().catch(()=>alert(t("videoError"))); });
         pauseBtn.addEventListener("click", () => video.pause());
         function closeOpen(at) {
             let changed = false;
@@ -1110,7 +1111,7 @@
         video.addEventListener("timeupdate", () => {
             const tNow = video.currentTime, d = video.duration;
             if (!video.seeking) lastTime = tNow;
-            const fmt = x => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
+            const fmt = x => !Number.isFinite(x) ? "--:--" : `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
             timeLabel.textContent = `${fmt(tNow)} / ${fmt(d)}`;
         });
 
@@ -1342,7 +1343,7 @@
         addBehaviorBtn.addEventListener("click", () => {
             const name = behaviorNameInput.value.trim();
             const key = behaviorKeyInput.value.trim().toLowerCase();
-            if (!name || !key) {
+            if (!name || key.length !== 1) {
                 alert(t("msgInputNameKey"));
                 return;
             }
@@ -1368,13 +1369,15 @@
             editKey.value = b.key;
             editColor.value = b.color;
             editModal.style.display = "flex";
+            editName.focus();
         }
         cancelEditBtn.addEventListener("click", () => editModal.style.display = "none");
+        editModal.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); editModal.style.display = "none"; } });
         saveEditBtn.addEventListener("click", () => {
             const name = editName.value.trim();
             const key = editKey.value.trim().toLowerCase();
             const color = editColor.value;
-            if (!name || !key) {
+            if (!name || key.length !== 1) {
                 alert(t("msgInputNameKey"));
                 return;
             }
