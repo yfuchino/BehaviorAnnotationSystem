@@ -1,94 +1,64 @@
 # Changelog
 
-このプロジェクトのすべての重要な変更を記録しています。
-
-形式は [Keep a Changelog](https://keepachangelog.com/) に準拠し、バージョニングは [Semantic Versioning](https://semver.org/) に従っています。
-
----
+All notable changes to BAS are documented here. Version labels follow [Semantic Versioning](https://semver.org/). The commit references below identify the intended release snapshots; GitHub tags and releases are not yet published.
 
 ## [Unreleased]
 
+- Browser and mobile-device regression testing.
+- Multilingual README documentation and native-speaker translation review.
+
+## [1.2.0] — Pre-release candidate
+
+Snapshot: [0451d349](https://github.com/yfuchino/BehaviorAnnotationSystem/commit/0451d349ef65108b8c7fec42834e2f9f2f447294)
+
 ### Added
-- i18n support (Japanese/English) for all UI strings
-- Per-item edit buttons for behavior customization
-- Drag-and-drop reordering of behavior list
-- Persistent filename display after file load
-- Visible "読込" / "Load" buttons with hidden native file inputs
-- Separate JSON save/load for timeline-only data
-- Separate JSON save/load for behavior templates
-- CSV export with columns: behavior, key, start_sec, end_sec, duration_sec
-- Select timeline intervals and delete them individually with the delete button or Delete key; clear selection by clicking the selected interval again or empty timeline space
+- Ten UI languages: Japanese, English, French, Italian, Spanish, German, Portuguese, Simplified Chinese, Traditional Chinese and Korean.
+- Language selector, browser locale detection, English fallback and language preference persistence where local storage is available.
+- Localized video selection, editing controls and video-reset confirmation.
 
 ### Fixed
-- Same-file re-selection now triggers change event (input.value cleared after processing)
-- Native file input text is hidden; custom filename span displays instead
-- Control row vertical alignment improved for better UX
+- CSV escaping for behavior names and keys containing commas or quotes.
+- Repeated keydown events and shortcuts while editing or selecting a language.
+- File picker controls and mobile layout, including viewport metadata and minimum button height.
 
-### Changed
-- File controls use vertically-centered layout
-- Behavior keys are single characters (maxlength=1)
-- Enhanced error handling and user alerts
+### Validation
+- JavaScript syntax check passed. Browser/device regression tests and translation review remain pending.
+- Existing JSON schema and CSV columns are retained.
 
----
+## [1.1.0]
 
-## [1.0.0] - 2025-11-25
+Snapshot: [05aaa6de](https://github.com/yfuchino/BehaviorAnnotationSystem/commit/05aaa6deb700c1551e55ad991a2ec90996dfe3b3)
 
 ### Added
-- Initial release of Behavior Annotation System (BAS)
-- Single-file HTML + CSS + JavaScript application
-- Video file loading and playback with playback speed controls
-- Behavior definition and recording (Start/Stop intervals)
-- Real-time timeline visualization with interval display
-- JSON save/load for full state (behaviors + intervals)
-- JSON save/load for behavior templates
-- JSON save/load for timeline data
-- CSV export of completed intervals (behavior, key, start_sec, end_sec, duration_sec)
-- Keyboard shortcuts for behavior Start/Stop (by key)
-- Click-based Start/Stop for behavior buttons
-- i18n support (Japanese / English)
-- Edit modal for behavior name/key/color customization
-- Responsive design with CSS Flexbox layout
-- File input with custom filename display
-- MIT License
+- Confirmation before loading a video when intervals exist. Cancel preserves the current video and intervals.
+
+### Fixed
+- Behavior template loading preserves intervals and updates names and colors for matching keys.
+- Templates no longer store active interval indices; matching open intervals are reconstructed on import.
+- Repeated video selection, filename display on cancellation, and timeline redraw after video metadata loads.
+- Documentation now instructs users to load the original video before restoring JSON.
+
+## [1.0.0]
+
+Snapshot: [47f70d7d](https://github.com/yfuchino/BehaviorAnnotationSystem/commit/47f70d7def027a63269f477d70c5f1fb0bced85f)
 
 ### Features
-- **Video Playback**: Local video file loading, play/pause/stop, speed adjustment (0.1x to 5.0x)
-- **Behavior Definition**: Add, edit, delete behaviors with custom colors
-- **Timeline Recording**: Record behavior intervals during playback
-- **Data Export**: Save to JSON or export to CSV
-- **Multi-language**: Switch between Japanese and English UI
-
----
-
-## Version History
-
-| Version | Date | Status |
-|---------|------|--------|
-| 1.0.0 | 2025-11-25 | Released |
-| Unreleased | TBD | Development |
-
----
+- Single-file, client-side HTML/CSS/JavaScript application under the MIT License.
+- Local video playback, play/pause/stop and speed controls.
+- Japanese and English interface.
+- Behavior definitions with editable names, keys and colors; drag-and-drop ordering.
+- Start/stop interval recording during playback using keys or buttons.
+- Timeline visualization, seeking, interval selection and deletion.
+- Full-state, behavior-template and timeline-only JSON save/load.
+- CSV export of completed intervals.
+- Custom filename display and repeated JSON file selection.
 
 ## Notes
 
-- The project is a **single-file application** (`bas.html`). All changes should be made within this file.
-- Video files are **not embedded** in save files; users must re-select the same video file when loading saved state.
-- Supported video formats depend on the browser; MP4 is widely supported.
-- File inputs use internal clearing to support repeated file selection of the same file.
+- Video files are not embedded in JSON. Load the original video before restoring saved state or timeline data.
+- Browser codec support determines which videos can play.
+- Unmatched template keys retain their interval data but are not displayed without corresponding behavior definitions.
 
----
+## Historical record
 
-## Future Enhancements (Potential)
-
-- [ ] Multi-video project support
-- [ ] Undo/Redo functionality
-- [ ] More export formats (Excel, Google Sheets integration)
-- [ ] Frame-by-frame navigation
-- [ ] Annotation drawing tools
-- [ ] Batch processing support
-- [ ] Database backend for large datasets
-- [ ] Mobile/tablet UI optimization
-
----
-
-更新：2025年11月25日
+The previous changelog dated its initial 1.0.0 entry to 2025-11-25 and listed later features under Unreleased. Those entries have been consolidated into the snapshot-based history above. The original changelog remains available in Git history.
