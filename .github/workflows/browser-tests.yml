@@ -1,0 +1,20 @@
+name: BAS browser regression tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test@1.51.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: ffmpeg -f lavfi -i color=c=blue:s=320x240:r=25 -t 10 -c:v libx264 -pix_fmt yuv420p tests/fixture.mp4
+      - run: npx playwright test
