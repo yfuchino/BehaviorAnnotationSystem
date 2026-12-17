@@ -3,7 +3,10 @@ message: "If you use BAS in your research, please cite this software and identif
 title: "Behavior Annotation System (BAS)"
 type: software
 authors:
-  - name: "BehaviorCoding contributors"
+  - family-names: "Fuchino"
+    given-names: "Yutaka"
+    affiliation: "Tokyo Metropolitan University"
+    orcid: "https://orcid.org/0000-0002-1106-5585"
 repository-code: "https://github.com/yfuchino/BehaviorAnnotationSystem"
 license: MIT
 version: "1.2.1-dev"
