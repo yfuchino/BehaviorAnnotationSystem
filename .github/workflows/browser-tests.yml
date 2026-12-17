@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save @playwright/test@1.51.1
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright install --with-deps chromium firefox webkit chrome msedge
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: ffmpeg -f lavfi -i color=c=blue:s=320x240:r=25 -t 10 -c:v libx264 -pix_fmt yuv420p tests/fixture.mp4
       - run: ffmpeg -f lavfi -i color=c=blue:s=320x240:r=25 -t 10 -c:v libvpx -pix_fmt yuv420p tests/fixture.webm
