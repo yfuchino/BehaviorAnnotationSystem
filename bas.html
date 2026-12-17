@@ -228,7 +228,7 @@
         .controls label input[type="file"] { display: none; }
         .timeline-bar { min-width: 40px; }
         @media (max-width: 600px) { .behavior-btn { min-width: 0; width: 48%; overflow-wrap: anywhere; } #editBox { max-width: 85vw; } input { font-size: 16px; } }
-    </style>
+    .record-btn {display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-wrap:anywhere;} .behavior-btn {padding:0;min-width:220px;} .active-label .record-btn {animation:blinkLabelBg 0.8s infinite;} #editModal {z-index:2000;} @media(max-width:600px){.behavior-btn{min-width:0;width:55%;}.record-btn{padding:6px !important;}.edit-btn{padding:4px !important;}} </style>
 </head>
 
 <body>
@@ -928,6 +928,7 @@
 });
         Object.assign(i18n.jp, {btnLoadVideo:"動画ファイルを選択",btnCancel:"キャンセル",videoFileLabel:"動画ファイル"});
         Object.assign(i18n.en, {btnLoadVideo:"Select video file",btnCancel:"Cancel",videoFileLabel:"Video file"});
+        for (const [lang, values] of Object.entries({"jp":["既存データを置き換えます。続行しますか？","データ形式または動画が一致しません。","動画を読み込めません。","未対応の行動キーがあります。既存の定義を保持します。","行動を編集","行動を削除しますか？"],"en":["Replace existing data?","Invalid data or video mismatch.","Cannot load video.","Unmatched behavior keys: existing definitions will be retained.","Edit behavior","Delete behavior?"],"fr":["Remplacer les données existantes ?","Données invalides ou vidéo différente.","Impossible de charger la vidéo.","Clés non correspondantes : définitions conservées.","Modifier le comportement","Supprimer le comportement ?"],"it":["Sostituire i dati esistenti?","Dati non validi o video diverso.","Impossibile caricare il video.","Tasti non corrispondenti: definizioni conservate.","Modifica comportamento","Eliminare il comportamento?"],"es":["¿Reemplazar los datos existentes?","Datos no válidos o vídeo diferente.","No se puede cargar el vídeo.","Teclas sin coincidencia: se conservan las definiciones.","Editar conducta","¿Eliminar conducta?"],"de":["Vorhandene Daten ersetzen?","Ungültige Daten oder abweichendes Video.","Video kann nicht geladen werden.","Nicht passende Tasten: Definitionen bleiben erhalten.","Verhalten bearbeiten","Verhalten löschen?"],"pt":["Substituir os dados existentes?","Dados inválidos ou vídeo diferente.","Não foi possível carregar o vídeo.","Teclas sem correspondência: definições mantidas.","Editar comportamento","Excluir comportamento?"],"zh-CN":["替换现有数据？","数据无效或视频不匹配。","无法加载视频。","存在不匹配的按键，保留现有定义。","编辑行为","删除行为？"],"zh-TW":["取代現有資料？","資料無效或影片不符。","無法載入影片。","存在不符的按鍵，保留現有定義。","編輯行為","刪除行為？"],"ko":["기존 데이터를 바꾸시겠습니까?","잘못된 데이터 또는 동영상 불일치.","동영상을 불러올 수 없습니다.","일치하지 않는 키: 기존 정의를 유지합니다.","행동 편집","행동을 삭제하시겠습니까?"]})) Object.assign(i18n[lang], Object.fromEntries(["confirmReplace","invalidData","videoError","unmatched","editBehavior","deleteBehavior"].map((k,i)=>[k,values[i]])));
         function t(k) { return i18n[currentLang][k] || i18n.en[k] || k; }
 
         function applyLanguage() {
@@ -1046,6 +1047,10 @@
         const autoColors = ["#e53935", "#43a047", "#1e88e5", "#fb8c00", "#8e24aa", "#00897b", "#6d4c41", "#3949ab"];
         let colorIndex = 0;
         let currentVideoFileName = null;
+        let videoIdentity = null, videoURL = null, dirty = false, loadingVideo = false;
+        let lastTime = 0;
+        const markDirty = () => { dirty = true; };
+        window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
         let dragSrcIndex = null; // D&D用
 
         /* ============================
@@ -1053,28 +1058,32 @@
         ============================ */
 
         videoFileInput.addEventListener("change", e => {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            if (intervals.length > 0 && !confirm(t("msgConfirmVideoReset"))) {
-                e.target.value = "";
-                return;
-            }
-            currentVideoFileName = file.name;
-            videoFileNameSpan.textContent = file.name;
-            videoInfoNote.textContent = currentVideoFileName
-                ? `${t("videoFileLabel")}: ${currentVideoFileName}` : "";
-
-            video.src = URL.createObjectURL(file);
-            video.load();
-
-            intervals = [];
-            selectedInterval = null;
-            behaviors.forEach(b => b.openIntervalIndex = null);
-            updateTimeline();
-            e.target.value = "";
+            const file = e.target.files[0]; e.target.value = "";
+            if (!file || loadingVideo) return;
+            if (intervals.length && !confirm(t("msgConfirmVideoReset"))) return;
+            loadingVideo = true;
+            const candidate = document.createElement("video"), url = URL.createObjectURL(file);
+            candidate.preload = "metadata";
+            let finished = false;
+            const finish = ok => {
+                if (finished) return; finished = true; clearTimeout(timer);
+                const duration = candidate.duration;
+                candidate.removeAttribute("src"); candidate.load(); loadingVideo = false;
+                if (!ok || !Number.isFinite(duration) || duration <= 0) { URL.revokeObjectURL(url); alert(t("videoError")); return; }
+                video.pause();
+                if (videoURL) URL.revokeObjectURL(videoURL);
+                videoURL = url; currentVideoFileName = file.name;
+                videoIdentity = {name:file.name,size:file.size,duration};
+                videoFileNameSpan.textContent = file.name;
+                videoInfoNote.textContent = t("videoFileLabel") + ": " + file.name;
+                intervals = []; selectedInterval = null; behaviors.forEach(b=>b.openIntervalIndex=null);
+                lastTime = 0; video.src = url; video.load(); markDirty(); updateTimeline();
+            };
+            candidate.onloadedmetadata = () => finish(true);
+            candidate.onerror = () => finish(false);
+            const timer = setTimeout(()=>finish(false),15000);
+            candidate.src = url;
         });
-
 
         btnLoadVideo.addEventListener("click", () => videoFileInput.click());
 
@@ -1087,12 +1096,21 @@
         try { btnLoadTimeline.addEventListener('click', () => loadTimelineInput.click()); } catch (e) { }
         try { btnLoadBehaviors.addEventListener('click', () => loadBehaviorsInput.click()); } catch (e) { }
 
-        playBtn.addEventListener("click", () => video.play());
+        playBtn.addEventListener("click", () => { if (videoIdentity) video.play().catch(()=>alert(t("videoError"))); });
         pauseBtn.addEventListener("click", () => video.pause());
-        stopBtn.addEventListener("click", () => { video.pause(); video.currentTime = 0; });
+        function closeOpen(at) {
+            let changed = false;
+            behaviors.forEach(b => { const iv = intervals[b.openIntervalIndex]; if (b.openIntervalIndex != null && iv && iv.end == null) { iv.end = Math.max(iv.start, at); iv.duration = iv.end-iv.start; changed=true; } b.openIntervalIndex=null; });
+            if(changed) { markDirty(); updateTimeline(); }
+        }
+        stopBtn.addEventListener("click", () => { closeOpen(video.currentTime); video.pause(); if(videoIdentity) video.currentTime = 0; });
+        video.addEventListener("ended",()=>closeOpen(video.duration));
+        video.addEventListener("seeking",()=>closeOpen(lastTime));
+        video.addEventListener("ratechange",updateSpeedLabel);
 
         video.addEventListener("timeupdate", () => {
             const tNow = video.currentTime, d = video.duration;
+            if (!video.seeking) lastTime = tNow;
             const fmt = x => `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
             timeLabel.textContent = `${fmt(tNow)} / ${fmt(d)}`;
         });
@@ -1118,7 +1136,7 @@
         function toggleBehaviorByIndex(idx) {
             const b = behaviors[idx];
             if (!b) return;
-            if (video.paused) return; // 再生中のみ記録
+            if (video.paused || loadingVideo || video.seeking || !Number.isFinite(video.duration)) return;
 
             const tNow = video.currentTime;
             if (b.openIntervalIndex == null) {
@@ -1134,11 +1152,11 @@
                 b.openIntervalIndex = intervalIndex;
             } else {
                 const iv = intervals[b.openIntervalIndex];
-                iv.end = tNow;
-                iv.duration = tNow - iv.start;
+                iv.end = Math.max(iv.start, tNow);
+                iv.duration = iv.end - iv.start;
                 b.openIntervalIndex = null;
             }
-            updateTimeline();
+            markDirty(); updateTimeline();
         }
 
         function updateSelectedIntervalControls() {
@@ -1164,7 +1182,7 @@
             const intervalIndex = intervals.indexOf(selectedInterval);
             if (intervalIndex < 0) return false;
 
-            intervals.splice(intervalIndex, 1);
+            intervals.splice(intervalIndex, 1); markDirty();
             behaviors.forEach(b => {
                 if (b.openIntervalIndex === intervalIndex) {
                     b.openIntervalIndex = null;
@@ -1212,14 +1230,15 @@
                     const from = dragSrcIndex;
                     const to = idx;
                     if (from == null || from === to) return;
-                    const moved = behaviors.splice(from, 1)[0];
+                    markDirty(); const moved = behaviors.splice(from, 1)[0];
                     behaviors.splice(to, 0, moved);
                     dragSrcIndex = null;
                     updateTimeline();
                 });
 
                 // --- 行動ボタン（色＋名前＋キー＋編集「｜」をひとまとめ） ---
-                const behaviorBtn = document.createElement("button");
+                const behaviorBtn = document.createElement("div");
+                const recordButton = document.createElement("button"); recordButton.className="record-btn";
                 behaviorBtn.className = "behavior-btn";
                 if (b.openIntervalIndex != null) {
                     behaviorBtn.classList.add("active-label"); // 記録中は点滅
@@ -1237,18 +1256,19 @@
                 // 右側：編集ボタン「｜」
                 const editButton = document.createElement("button");
                 editButton.className = "edit-btn";
-                editButton.textContent = "|";
+                editButton.textContent = "|"; editButton.setAttribute("aria-label",t("editBehavior"));
                 editButton.addEventListener("click", e => {
                     e.stopPropagation();        // 行動トグルは発火させない
                     openEditDialog(idx);        // 色・名前・キー編集
                 });
 
-                behaviorBtn.appendChild(cbox);
-                behaviorBtn.appendChild(txt);
+                recordButton.appendChild(cbox);
+                recordButton.appendChild(txt);
+                behaviorBtn.appendChild(recordButton);
                 behaviorBtn.appendChild(editButton);
 
                 // 行動ボタン全体をクリック → Start/Stop トグル
-                behaviorBtn.addEventListener("click", e => {
+                recordButton.addEventListener("click", e => {
                     e.preventDefault();
                     toggleBehaviorByIndex(idx);
                 });
@@ -1261,7 +1281,7 @@
                     const ratio = (e.clientX - rect.left) / rect.width;
                     selectedInterval = null;
                     if (isFinite(video.duration) && video.duration > 0) {
-                        video.currentTime = ratio * video.duration;
+                        closeOpen(video.currentTime); video.currentTime = Math.max(0,Math.min(1,ratio)) * video.duration;
                     }
                     updateTimeline();
                 });
@@ -1332,7 +1352,7 @@
                 return;
             }
             const color = autoColors[colorIndex++ % autoColors.length];
-            behaviors.push({ name, key, color, openIntervalIndex: null });
+            behaviors.push({ name, key, color, openIntervalIndex: null }); markDirty();
             behaviorNameInput.value = "";
             behaviorKeyInput.value = "";
             updateTimeline();
@@ -1365,7 +1385,7 @@
             }
             const b = behaviors[editingIndex];
             const oldKey = b.key;
-            b.name = name; b.key = key; b.color = color;
+            b.name = name; b.key = key; b.color = color; markDirty();
 
             intervals.forEach(iv => {
                 if (iv.key === oldKey) {
@@ -1384,7 +1404,7 @@
         ============================ */
         document.addEventListener("keydown", e => {
             const tag = e.target.tagName?.toLowerCase();
-            if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || tag === "select" || tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
+            if (editModal.style.display === "flex" || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || tag === "select" || tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
             if (e.key === "Delete") {
                 if (deleteSelectedInterval()) e.preventDefault();
                 return;
@@ -1405,11 +1425,11 @@
                 return;
             }
             let csv = "behavior,key,start_sec,end_sec,duration_sec\n";
-            const csvField = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
+            const csvField = value => { let v=String(value ?? ""); if (/^[\s]*[=+\-@]/.test(v) || /^[\t\r\n]/.test(v)) v="\'"+v; return `"${v.replace(/"/g, '""')}"`; };
             done.forEach(iv => {
                 csv += `${csvField(iv.behaviorName)},${csvField(iv.key)},${iv.start.toFixed(3)},${iv.end.toFixed(3)},${iv.duration.toFixed(3)}\n`;
             });
-            const blob = new Blob([csv], { type: "text/csv" });
+            const blob = new Blob(["\uFEFF",csv], { type: "text/csv;charset=utf-8" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url; a.download = "behavior_intervals.csv"; a.click();
@@ -1422,7 +1442,7 @@
         saveStateBtn.addEventListener("click", () => {
             const state = {
                 type: "full_state", version: 1,
-                videoName: currentVideoFileName,
+                videoName: currentVideoFileName, videoIdentity,
                 behaviors: behaviors,
                 intervals: intervals
             };
@@ -1430,44 +1450,56 @@
             const blob = new Blob([json], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = url; a.download = "behavior_state.json"; a.click();
+            a.href = url; a.download = "behavior_state.json"; a.click(); dirty = false;
             URL.revokeObjectURL(url);
         });
 
-        loadStateInput.addEventListener("change", e => {
-            // e.target.value = ""; // 同じファイルを連続で選択できるようにリセット
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = ev => {
-                try {
-                    const obj = JSON.parse(ev.target.result);
-                    if (!obj || !Array.isArray(obj.behaviors) || !Array.isArray(obj.intervals)) {
-                        alert(t("msgStateFileUnsupported"));
-                        return;
-                    }
-                    behaviors = obj.behaviors;
-                    intervals = obj.intervals;
-                    selectedInterval = null;
-                    behaviors.forEach(b => {
-                        if (typeof b.openIntervalIndex !== "number") b.openIntervalIndex = null;
-                    });
-                    currentVideoFileName = obj.videoName || null;
-                    videoInfoNote.textContent = currentVideoFileName
-                        ? `${t("videoFileLabel")}: ${currentVideoFileName}` : "";
-                    updateTimeline();
-                    alert(t("msgStateLoaded"));
-                } catch (err) {
-                    console.error(err);
-                    alert(t("msgStateLoadFailed"));
-                } finally {
-                    // 同じファイルを再選択しても change が動くように input をクリア
-                    try { document.getElementById('loadStateFileName').textContent = file ? file.name : ''; } catch (e) { }
-                    try { loadStateInput.value = ''; } catch (e) { }
-                }
-            };
-            reader.readAsText(file);
-        });
+        function validateBehaviors(list) {
+            if (!Array.isArray(list)) throw Error("behaviors");
+            const seen=new Set();
+            return list.map(b=>{ if(!b || typeof b.name!=="string" || !b.name.trim() || typeof b.key!=="string" || b.key.length!==1 || seen.has(b.key.toLowerCase()) || !/^#[0-9a-f]{6}$/i.test(b.color)) throw Error("behavior"); seen.add(b.key.toLowerCase()); return {name:b.name,key:b.key.toLowerCase(),color:b.color,openIntervalIndex:null}; });
+        }
+        function validateIntervals(list) {
+            if(!Array.isArray(list)) throw Error("intervals");
+            const open=new Set();
+            return list.map(iv=>{ if(!iv || typeof iv.key!=="string" || iv.key.length!==1 || typeof iv.behaviorName!=="string" || !/^#[0-9a-f]{6}$/i.test(iv.color) || !Number.isFinite(iv.start) || iv.start<0 || (videoIdentity && iv.start>videoIdentity.duration+0.001)) throw Error("interval");
+                const key=iv.key.toLowerCase();
+                if(iv.end==null){if(open.has(key))throw Error("duplicate open");open.add(key);return {...iv,key,end:null,duration:null};}
+                if(!Number.isFinite(iv.end)||iv.end<iv.start||(videoIdentity&&iv.end>videoIdentity.duration+0.001)||!Number.isFinite(iv.duration)||Math.abs(iv.duration-(iv.end-iv.start))>0.001)throw Error("time");
+                return {...iv,key,duration:iv.end-iv.start};
+            });
+        }
+        function validateVideo(obj) {
+            if(!videoIdentity) throw Error("video required");
+            if(obj.videoName && obj.videoName!==videoIdentity.name) throw Error("video name");
+            if(obj.videoIdentity && (obj.videoIdentity.name!==videoIdentity.name || obj.videoIdentity.size!==videoIdentity.size || !Number.isFinite(obj.videoIdentity.duration) || Math.abs(obj.videoIdentity.duration-videoIdentity.duration)>0.05)) throw Error("video identity");
+        }
+        function importJSON(input, label, kind) {
+            input.addEventListener("change",e=>{
+                const file=e.target.files[0]; e.target.value=""; if(!file||loadingVideo)return;
+                const reader=new FileReader();
+                reader.onerror=()=>alert(t("invalidData"));
+                reader.onload=ev=>{
+                    try {
+                        const obj=JSON.parse(ev.target.result);
+                        if(!obj || (obj.version!=null&&obj.version!==1) || (obj.type && obj.type!==kind && !(kind==="behaviors_template"&&obj.type==="full_state") && !(kind==="timeline_only"&&obj.type==="full_state")))throw Error("type");
+                        let bs=kind==="timeline_only"?behaviors.map(b=>({...b})):validateBehaviors(obj.behaviors);
+                        let ins=kind==="behaviors_template"?intervals.map(iv=>({...iv})):validateIntervals(obj.intervals);
+                        if(kind!=="behaviors_template")validateVideo(obj);
+                        const missing=[...new Set(ins.map(iv=>iv.key))].filter(k=>!bs.some(b=>b.key===k));
+                        if(missing.length){alert(t("unmatched")+" "+missing.join(", ")); for(const key of missing){const old=behaviors.find(b=>b.key===key),iv=ins.find(i=>i.key===key);bs.push(old?{...old}:{name:iv.behaviorName,key,color:iv.color,openIntervalIndex:null});}}
+                        bs.forEach(b=>{const i=ins.findIndex(iv=>iv.key===b.key&&iv.end==null);b.openIntervalIndex=i<0?null:i;});
+                        if(kind==="behaviors_template")ins.forEach(iv=>{const b=bs.find(b=>b.key===iv.key);iv.behaviorName=b.name;iv.color=b.color;});
+                        if((behaviors.length||intervals.length)&&!confirm(t("confirmReplace")))return;
+                        video.pause(); behaviors=bs; intervals=ins; selectedInterval=null; colorIndex=bs.length;
+                        markDirty(); updateTimeline(); document.getElementById(label).textContent=file.name;
+                        alert(t(kind==="full_state"?"msgStateLoaded":kind==="timeline_only"?"msgTimelineLoaded":"msgTemplateLoadedKeepTimeline"));
+                    }catch(err){console.error(err);alert(t("invalidData"));}
+                };
+                reader.readAsText(file);
+            });
+        }
+        importJSON(loadStateInput,"loadStateFileName","full_state");
 
         /* ============================
            行動テンプレート保存／読込
@@ -1485,44 +1517,7 @@
             URL.revokeObjectURL(url);
         });
 
-        loadBehaviorsInput.addEventListener("change", e => {
-            // e.target.value = ""; // 同じファイルを連続で選択できるようにリセット
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = ev => {
-                try {
-                    const obj = JSON.parse(ev.target.result);
-                    if (Array.isArray(obj.behaviors)) {
-                        const newBehaviors = obj.behaviors;
-                        newBehaviors.forEach(b => {
-                            const index = intervals.findIndex(iv => iv.key === b.key && iv.end == null);
-                            b.openIntervalIndex = index < 0 ? null : index;
-                        });
-                        intervals.forEach(iv => {
-                            const matched = newBehaviors.find(b => b.key === iv.key);
-                            if (matched) {
-                                iv.behaviorName = matched.name;
-                                iv.color = matched.color;
-                            }
-                        });
-                        behaviors = newBehaviors;
-                        colorIndex = behaviors.length;
-                        updateTimeline();
-                        alert(t("msgTemplateLoadedKeepTimeline"));
-                    } else {
-                        alert(t("msgBehaviorsFieldMissing"));
-                    }
-                } catch (err) {
-                    console.error(err);
-                    alert(t("msgTemplateLoadFailed"));
-                } finally {
-                    try { document.getElementById('loadBehaviorsFileName').textContent = file ? file.name : ''; } catch (e) { }
-                    try { loadBehaviorsInput.value = ''; } catch (e) { }
-                }
-            };
-            reader.readAsText(file);
-        });
+        importJSON(loadBehaviorsInput,"loadBehaviorsFileName","behaviors_template");
 
         /* ============================
            タイムラインのみ保存／読込
@@ -1533,7 +1528,7 @@
             }
             const data = {
                 type: "timeline_only", version: 1,
-                videoName: currentVideoFileName,
+                videoName: currentVideoFileName, videoIdentity,
                 intervals: intervals
             };
             const json = JSON.stringify(data, null, 2);
@@ -1544,41 +1539,10 @@
             URL.revokeObjectURL(url);
         });
 
-        loadTimelineInput.addEventListener("change", e => {
-            // e.target.value = ""; // 同じファイルを連続で選択できるようにリセット
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = ev => {
-                try {
-                    const obj = JSON.parse(ev.target.result);
-                    if (!obj || !Array.isArray(obj.intervals)) {
-                        alert(t("msgTimelineFileUnsupported")); return;
-                    }
-                    intervals = obj.intervals;
-                    selectedInterval = null;
-                    behaviors.forEach(b => b.openIntervalIndex = null);
-
-                    const definedKeys = new Set(behaviors.map(b => b.key));
-                    const keysInTimeline = Array.from(new Set(intervals.map(iv => iv.key)));
-                    const missing = keysInTimeline.filter(k => !definedKeys.has(k));
-                    if (missing.length > 0) {
-                        alert(t("msgTimelineKeyWarning") + missing.join(", "));
-                    }
-                    updateTimeline();
-                    alert(t("msgTimelineLoaded"));
-                } catch (err) {
-                    console.error(err);
-                    alert(t("msgTimelineLoadFailed"));
-                } finally {
-                    try { document.getElementById('loadTimelineFileName').textContent = file ? file.name : ''; } catch (e) { }
-                    try { loadTimelineInput.value = ''; } catch (e) { }
-                }
-            };
-            reader.readAsText(file);
-        });
+        importJSON(loadTimelineInput,"loadTimelineFileName","timeline_only");
 
         /* 初期 */
+        document.getElementById("titleText").setAttribute("data-version","1.2.1-dev");
         applyLanguage();
         updateSpeedLabel();
     </script>
