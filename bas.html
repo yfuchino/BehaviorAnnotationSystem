@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Behavior Annotation System (BAS)</title>
     <style>
         body {
@@ -222,6 +223,11 @@
             opacity: 0;
             cursor: pointer;
         }
+        button, select { min-height: 44px; box-sizing: border-box; }
+        select { font-size: 16px; max-width: 100%; }
+        .controls label input[type="file"] { display: none; }
+        .timeline-bar { min-width: 40px; }
+        @media (max-width: 600px) { .behavior-btn { min-width: 0; width: 48%; overflow-wrap: anywhere; } #editBox { max-width: 85vw; } input { font-size: 16px; } }
     </style>
 </head>
 
@@ -229,8 +235,7 @@
 
     <div class="lang-switch">
         <span id="langLabel">Language:</span>
-        <button id="btnLangJp" class="active">日本語</button>
-        <button id="btnLangEn">English</button>
+        <select id="languageSelect" aria-labelledby="langLabel"><option value="jp">日本語</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option><option value="es">Español</option><option value="de">Deutsch</option><option value="pt">Português</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="ko">한국어</option></select>
     </div>
 
     <h1 id="titleText">Behavior Annotation System (BAS)</h1>
@@ -487,9 +492,450 @@
                 , btnLoad: "Load"
             }
         };
-        function t(k) { return i18n[currentLang][k] || k; }
+        Object.assign(i18n, {
+  "fr": {
+    "langLabel": "Langue",
+    "videoSectionTitle": "Vidéo",
+    "timelineSectionTitle": "Chronologie",
+    "behaviorAddTitle": "Ajouter un comportement",
+    "csvSectionTitle": "Export CSV",
+    "stateSectionTitle": "Enregistrer / Charger",
+    "stateLoadLabel": "État (chronologie + comportements) :",
+    "stateNote": "La vidéo n’est pas enregistrée. Chargez la même vidéo avant le JSON.",
+    "stateDetailNote": "L’état contient les comportements et les intervalles. Les deux autres options les enregistrent séparément.",
+    "templateLoadLabel": "Modèle de comportements :",
+    "templateNote": "Le modèle conserve les intervalles et actualise les noms et couleurs des touches correspondantes.",
+    "btnPlay": "▶ Lire",
+    "btnPause": "⏸ Pause",
+    "btnStop": "⏹ Arrêter",
+    "btnSpeedDown": "－ Vitesse",
+    "btnSpeedUp": "＋ Vitesse",
+    "behaviorNamePlaceholder": "Nom du comportement",
+    "behaviorKeyPlaceholder": "Touche",
+    "btnAddBehavior": "Ajouter",
+    "btnDeleteInterval": "Supprimer l’intervalle sélectionné",
+    "noIntervalSelected": "Cliquez sur un intervalle coloré pour le sélectionner, puis à nouveau ou dans le vide pour désélectionner.",
+    "selectedInterval": "Sélection : {name} ({start}–{end})",
+    "csvDownload": "Télécharger CSV",
+    "btnSaveState": "Enregistrer",
+    "timelineLoadLabel": "Chronologie :",
+    "editDialogTitle": "Modifier le comportement",
+    "editNameLabel": "Nom :",
+    "editKeyLabel": "Touche :",
+    "editColorLabel": "Couleur :",
+    "timelineEmpty": "Chargez une vidéo pour afficher la chronologie.",
+    "msgInputNameKey": "Saisissez un nom et une touche.",
+    "msgKeyUsed": "Cette touche est déjà utilisée.",
+    "msgNoBehaviorsToSave": "Aucun comportement à enregistrer.",
+    "msgNoIntervalsToExport": "Aucun intervalle terminé à exporter.",
+    "msgStateFileUnsupported": "Format non pris en charge.",
+    "msgConfirmVideoReset": "Le chargement d’une vidéo effacera tous les intervalles. Enregistrez vos données avant de continuer. Continuer ?",
+    "msgStateLoaded": "État chargé. Chargez toujours la vidéo avant le JSON.",
+    "msgStateLoadFailed": "Échec du chargement de l’état. Vérifiez le JSON.",
+    "msgTemplateLoadedKeepTimeline": "Modèle chargé. Intervalles conservés.",
+    "msgTemplateLoadFailed": "Échec du chargement du modèle. Vérifiez le JSON.",
+    "msgBehaviorsFieldMissing": "Définitions de comportements absentes.",
+    "msgNoTimelineToSave": "Aucun intervalle à enregistrer.",
+    "msgTimelineFileUnsupported": "Format de chronologie non pris en charge.",
+    "msgTimelineLoaded": "Chronologie chargée.",
+    "msgTimelineLoadFailed": "Échec du chargement de la chronologie. Vérifiez le JSON.",
+    "msgTimelineKeyWarning": "Touches non définies : ",
+    "btnLoad": "Charger",
+    "btnLoadVideo": "Choisir une vidéo",
+    "btnCancel": "Annuler",
+    "videoFileLabel": "Fichier vidéo",
+    "btnSaveTimeline": "Enregistrer",
+    "btnSaveBehaviors": "Enregistrer"
+  },
+  "it": {
+    "langLabel": "Lingua",
+    "videoSectionTitle": "Video",
+    "timelineSectionTitle": "Cronologia",
+    "behaviorAddTitle": "Aggiungi comportamento",
+    "csvSectionTitle": "Esporta CSV",
+    "stateSectionTitle": "Salva / Carica",
+    "stateLoadLabel": "Stato (cronologia + comportamenti):",
+    "stateNote": "Il video non viene salvato. Carica lo stesso video prima del JSON.",
+    "stateDetailNote": "Lo stato contiene comportamenti e intervalli. Le altre opzioni li salvano separatamente.",
+    "templateLoadLabel": "Modello di comportamenti:",
+    "templateNote": "Il modello conserva gli intervalli e aggiorna nomi e colori dei tasti corrispondenti.",
+    "btnPlay": "▶ Riproduci",
+    "btnPause": "⏸ Pausa",
+    "btnStop": "⏹ Ferma",
+    "btnSpeedDown": "－ Velocità",
+    "btnSpeedUp": "＋ Velocità",
+    "behaviorNamePlaceholder": "Nome del comportamento",
+    "behaviorKeyPlaceholder": "Tasto",
+    "btnAddBehavior": "Aggiungi",
+    "btnDeleteInterval": "Elimina intervallo selezionato",
+    "noIntervalSelected": "Seleziona un intervallo colorato; fai clic di nuovo o sullo spazio vuoto per deselezionarlo.",
+    "selectedInterval": "Selezionato: {name} ({start}–{end})",
+    "csvDownload": "Scarica CSV",
+    "btnSaveState": "Salva",
+    "timelineLoadLabel": "Cronologia:",
+    "editDialogTitle": "Modifica comportamento",
+    "editNameLabel": "Nome:",
+    "editKeyLabel": "Tasto:",
+    "editColorLabel": "Colore:",
+    "timelineEmpty": "Carica un video per visualizzare la cronologia.",
+    "msgInputNameKey": "Inserisci nome e tasto.",
+    "msgKeyUsed": "Tasto già utilizzato.",
+    "msgNoBehaviorsToSave": "Nessun comportamento da salvare.",
+    "msgNoIntervalsToExport": "Nessun intervallo completato da esportare.",
+    "msgStateFileUnsupported": "Formato non supportato.",
+    "msgConfirmVideoReset": "Caricare un video cancellerà tutti gli intervalli. Salva prima i dati necessari. Continuare?",
+    "msgStateLoaded": "Stato caricato. Carica sempre il video prima del JSON.",
+    "msgStateLoadFailed": "Caricamento dello stato non riuscito. Controlla il JSON.",
+    "msgTemplateLoadedKeepTimeline": "Modello caricato. Intervalli conservati.",
+    "msgTemplateLoadFailed": "Caricamento del modello non riuscito. Controlla il JSON.",
+    "msgBehaviorsFieldMissing": "Definizioni dei comportamenti mancanti.",
+    "msgNoTimelineToSave": "Nessun intervallo da salvare.",
+    "msgTimelineFileUnsupported": "Formato cronologia non supportato.",
+    "msgTimelineLoaded": "Cronologia caricata.",
+    "msgTimelineLoadFailed": "Caricamento cronologia non riuscito. Controlla il JSON.",
+    "msgTimelineKeyWarning": "Tasti non definiti: ",
+    "btnLoad": "Carica",
+    "btnLoadVideo": "Scegli video",
+    "btnCancel": "Annulla",
+    "videoFileLabel": "File video",
+    "btnSaveTimeline": "Salva",
+    "btnSaveBehaviors": "Salva"
+  },
+  "es": {
+    "langLabel": "Idioma",
+    "videoSectionTitle": "Vídeo",
+    "timelineSectionTitle": "Línea temporal",
+    "behaviorAddTitle": "Añadir comportamiento",
+    "csvSectionTitle": "Exportar CSV",
+    "stateSectionTitle": "Guardar / Cargar",
+    "stateLoadLabel": "Estado (línea temporal + comportamientos):",
+    "stateNote": "El vídeo no se guarda. Carga el mismo vídeo antes del JSON.",
+    "stateDetailNote": "El estado contiene comportamientos e intervalos. Las otras opciones los guardan por separado.",
+    "templateLoadLabel": "Plantilla de comportamientos:",
+    "templateNote": "La plantilla conserva los intervalos y actualiza nombres y colores de las teclas coincidentes.",
+    "btnPlay": "▶ Reproducir",
+    "btnPause": "⏸ Pausa",
+    "btnStop": "⏹ Detener",
+    "btnSpeedDown": "－ Velocidad",
+    "btnSpeedUp": "＋ Velocidad",
+    "behaviorNamePlaceholder": "Nombre del comportamiento",
+    "behaviorKeyPlaceholder": "Tecla",
+    "btnAddBehavior": "Añadir",
+    "btnDeleteInterval": "Eliminar intervalo seleccionado",
+    "noIntervalSelected": "Pulsa un intervalo de color para seleccionarlo; pulsa de nuevo o en un espacio vacío para deseleccionarlo.",
+    "selectedInterval": "Seleccionado: {name} ({start}–{end})",
+    "csvDownload": "Descargar CSV",
+    "btnSaveState": "Guardar",
+    "timelineLoadLabel": "Línea temporal:",
+    "editDialogTitle": "Editar comportamiento",
+    "editNameLabel": "Nombre:",
+    "editKeyLabel": "Tecla:",
+    "editColorLabel": "Color:",
+    "timelineEmpty": "Carga un vídeo para mostrar la línea temporal.",
+    "msgInputNameKey": "Introduce nombre y tecla.",
+    "msgKeyUsed": "Esta tecla ya está en uso.",
+    "msgNoBehaviorsToSave": "No hay comportamientos que guardar.",
+    "msgNoIntervalsToExport": "No hay intervalos completos que exportar.",
+    "msgStateFileUnsupported": "Formato no compatible.",
+    "msgConfirmVideoReset": "Cargar un vídeo borrará todos los intervalos. Guarda antes los datos necesarios. ¿Continuar?",
+    "msgStateLoaded": "Estado cargado. Carga siempre el vídeo antes del JSON.",
+    "msgStateLoadFailed": "Error al cargar el estado. Comprueba el JSON.",
+    "msgTemplateLoadedKeepTimeline": "Plantilla cargada. Intervalos conservados.",
+    "msgTemplateLoadFailed": "Error al cargar la plantilla. Comprueba el JSON.",
+    "msgBehaviorsFieldMissing": "Faltan definiciones de comportamientos.",
+    "msgNoTimelineToSave": "No hay intervalos que guardar.",
+    "msgTimelineFileUnsupported": "Formato de línea temporal no compatible.",
+    "msgTimelineLoaded": "Línea temporal cargada.",
+    "msgTimelineLoadFailed": "Error al cargar la línea temporal. Comprueba el JSON.",
+    "msgTimelineKeyWarning": "Teclas no definidas: ",
+    "btnLoad": "Cargar",
+    "btnLoadVideo": "Elegir vídeo",
+    "btnCancel": "Cancelar",
+    "videoFileLabel": "Archivo de vídeo",
+    "btnSaveTimeline": "Guardar",
+    "btnSaveBehaviors": "Guardar"
+  },
+  "de": {
+    "langLabel": "Sprache",
+    "videoSectionTitle": "Video",
+    "timelineSectionTitle": "Zeitleiste",
+    "behaviorAddTitle": "Verhalten hinzufügen",
+    "csvSectionTitle": "CSV-Export",
+    "stateSectionTitle": "Speichern / Laden",
+    "stateLoadLabel": "Status (Zeitleiste + Verhalten):",
+    "stateNote": "Das Video wird nicht gespeichert. Laden Sie dasselbe Video vor der JSON-Datei.",
+    "stateDetailNote": "Der Status enthält Verhalten und Intervalle. Die anderen Optionen speichern sie getrennt.",
+    "templateLoadLabel": "Verhaltensvorlage:",
+    "templateNote": "Die Vorlage erhält Intervalle und aktualisiert Namen und Farben passender Tasten.",
+    "btnPlay": "▶ Wiedergabe",
+    "btnPause": "⏸ Pause",
+    "btnStop": "⏹ Stopp",
+    "btnSpeedDown": "－ Tempo",
+    "btnSpeedUp": "＋ Tempo",
+    "behaviorNamePlaceholder": "Verhaltensname",
+    "behaviorKeyPlaceholder": "Taste",
+    "btnAddBehavior": "Hinzufügen",
+    "btnDeleteInterval": "Ausgewähltes Intervall löschen",
+    "noIntervalSelected": "Klicken Sie auf ein farbiges Intervall zur Auswahl; erneut oder ins Leere zum Abwählen.",
+    "selectedInterval": "Ausgewählt: {name} ({start}–{end})",
+    "csvDownload": "CSV herunterladen",
+    "btnSaveState": "Speichern",
+    "timelineLoadLabel": "Zeitleiste:",
+    "editDialogTitle": "Verhalten bearbeiten",
+    "editNameLabel": "Name:",
+    "editKeyLabel": "Taste:",
+    "editColorLabel": "Farbe:",
+    "timelineEmpty": "Laden Sie ein Video, um die Zeitleiste anzuzeigen.",
+    "msgInputNameKey": "Name und Taste eingeben.",
+    "msgKeyUsed": "Diese Taste ist bereits belegt.",
+    "msgNoBehaviorsToSave": "Keine Verhaltensdefinitionen zum Speichern.",
+    "msgNoIntervalsToExport": "Keine abgeschlossenen Intervalle zum Exportieren.",
+    "msgStateFileUnsupported": "Format nicht unterstützt.",
+    "msgConfirmVideoReset": "Beim Laden eines Videos werden alle Intervalle gelöscht. Speichern Sie zuvor benötigte Daten. Fortfahren?",
+    "msgStateLoaded": "Status geladen. Laden Sie das Video immer vor der JSON-Datei.",
+    "msgStateLoadFailed": "Status konnte nicht geladen werden. JSON prüfen.",
+    "msgTemplateLoadedKeepTimeline": "Vorlage geladen. Intervalle erhalten.",
+    "msgTemplateLoadFailed": "Vorlage konnte nicht geladen werden. JSON prüfen.",
+    "msgBehaviorsFieldMissing": "Verhaltensdefinitionen fehlen.",
+    "msgNoTimelineToSave": "Keine Intervalle zum Speichern.",
+    "msgTimelineFileUnsupported": "Zeitleistenformat nicht unterstützt.",
+    "msgTimelineLoaded": "Zeitleiste geladen.",
+    "msgTimelineLoadFailed": "Zeitleiste konnte nicht geladen werden. JSON prüfen.",
+    "msgTimelineKeyWarning": "Nicht definierte Tasten: ",
+    "btnLoad": "Laden",
+    "btnLoadVideo": "Video auswählen",
+    "btnCancel": "Abbrechen",
+    "videoFileLabel": "Videodatei",
+    "btnSaveTimeline": "Speichern",
+    "btnSaveBehaviors": "Speichern"
+  },
+  "pt": {
+    "langLabel": "Idioma",
+    "videoSectionTitle": "Vídeo",
+    "timelineSectionTitle": "Linha temporal",
+    "behaviorAddTitle": "Adicionar comportamento",
+    "csvSectionTitle": "Exportar CSV",
+    "stateSectionTitle": "Guardar / Carregar",
+    "stateLoadLabel": "Estado (linha temporal + comportamentos):",
+    "stateNote": "O vídeo não é guardado. Carregue o mesmo vídeo antes do JSON.",
+    "stateDetailNote": "O estado contém comportamentos e intervalos. As outras opções guardam-nos separadamente.",
+    "templateLoadLabel": "Modelo de comportamentos:",
+    "templateNote": "O modelo mantém os intervalos e atualiza nomes e cores das teclas correspondentes.",
+    "btnPlay": "▶ Reproduzir",
+    "btnPause": "⏸ Pausa",
+    "btnStop": "⏹ Parar",
+    "btnSpeedDown": "－ Velocidade",
+    "btnSpeedUp": "＋ Velocidade",
+    "behaviorNamePlaceholder": "Nome do comportamento",
+    "behaviorKeyPlaceholder": "Tecla",
+    "btnAddBehavior": "Adicionar",
+    "btnDeleteInterval": "Eliminar intervalo selecionado",
+    "noIntervalSelected": "Clique num intervalo colorido para selecionar; clique novamente ou no espaço vazio para desselecionar.",
+    "selectedInterval": "Selecionado: {name} ({start}–{end})",
+    "csvDownload": "Descarregar CSV",
+    "btnSaveState": "Guardar",
+    "timelineLoadLabel": "Linha temporal:",
+    "editDialogTitle": "Editar comportamento",
+    "editNameLabel": "Nome:",
+    "editKeyLabel": "Tecla:",
+    "editColorLabel": "Cor:",
+    "timelineEmpty": "Carregue um vídeo para mostrar a linha temporal.",
+    "msgInputNameKey": "Introduza nome e tecla.",
+    "msgKeyUsed": "Esta tecla já está em uso.",
+    "msgNoBehaviorsToSave": "Não há comportamentos para guardar.",
+    "msgNoIntervalsToExport": "Não há intervalos concluídos para exportar.",
+    "msgStateFileUnsupported": "Formato não suportado.",
+    "msgConfirmVideoReset": "Carregar um vídeo apagará todos os intervalos. Guarde primeiro os dados necessários. Continuar?",
+    "msgStateLoaded": "Estado carregado. Carregue sempre o vídeo antes do JSON.",
+    "msgStateLoadFailed": "Falha ao carregar o estado. Verifique o JSON.",
+    "msgTemplateLoadedKeepTimeline": "Modelo carregado. Intervalos mantidos.",
+    "msgTemplateLoadFailed": "Falha ao carregar o modelo. Verifique o JSON.",
+    "msgBehaviorsFieldMissing": "Faltam definições de comportamentos.",
+    "msgNoTimelineToSave": "Não há intervalos para guardar.",
+    "msgTimelineFileUnsupported": "Formato de linha temporal não suportado.",
+    "msgTimelineLoaded": "Linha temporal carregada.",
+    "msgTimelineLoadFailed": "Falha ao carregar a linha temporal. Verifique o JSON.",
+    "msgTimelineKeyWarning": "Teclas não definidas: ",
+    "btnLoad": "Carregar",
+    "btnLoadVideo": "Escolher vídeo",
+    "btnCancel": "Cancelar",
+    "videoFileLabel": "Ficheiro de vídeo",
+    "btnSaveTimeline": "Guardar",
+    "btnSaveBehaviors": "Guardar"
+  },
+  "zh-CN": {
+    "langLabel": "语言",
+    "videoSectionTitle": "视频",
+    "timelineSectionTitle": "时间轴",
+    "behaviorAddTitle": "添加行为",
+    "csvSectionTitle": "导出 CSV",
+    "stateSectionTitle": "保存 / 加载",
+    "stateLoadLabel": "状态（时间轴和行为）：",
+    "stateNote": "视频本身不会保存。请先加载同一视频，再加载 JSON。",
+    "stateDetailNote": "状态包含行为和区间，其他选项可分别保存。",
+    "templateLoadLabel": "行为模板：",
+    "templateNote": "模板保留已有区间，并更新匹配按键的名称和颜色。",
+    "btnPlay": "▶ 播放",
+    "btnPause": "⏸ 暂停",
+    "btnStop": "⏹ 停止",
+    "btnSpeedDown": "－ 速度",
+    "btnSpeedUp": "＋ 速度",
+    "behaviorNamePlaceholder": "行为名称",
+    "behaviorKeyPlaceholder": "按键",
+    "btnAddBehavior": "添加",
+    "btnDeleteInterval": "删除选中区间",
+    "noIntervalSelected": "点击彩色区间选择，再次点击或点击空白处取消选择。",
+    "selectedInterval": "已选择：{name}（{start}–{end}）",
+    "csvDownload": "下载 CSV",
+    "btnSaveState": "保存",
+    "timelineLoadLabel": "时间轴：",
+    "editDialogTitle": "编辑行为",
+    "editNameLabel": "名称：",
+    "editKeyLabel": "按键：",
+    "editColorLabel": "颜色：",
+    "timelineEmpty": "加载视频后显示时间轴。",
+    "msgInputNameKey": "请输入名称和按键。",
+    "msgKeyUsed": "该按键已被使用。",
+    "msgNoBehaviorsToSave": "没有可保存的行为。",
+    "msgNoIntervalsToExport": "没有可导出的已完成区间。",
+    "msgStateFileUnsupported": "不支持此格式。",
+    "msgConfirmVideoReset": "加载视频将清除所有现有区间。请先保存所需数据。是否继续？",
+    "msgStateLoaded": "状态已加载。请始终先加载视频再加载 JSON。",
+    "msgStateLoadFailed": "状态加载失败，请检查 JSON。",
+    "msgTemplateLoadedKeepTimeline": "模板已加载，区间已保留。",
+    "msgTemplateLoadFailed": "模板加载失败，请检查 JSON。",
+    "msgBehaviorsFieldMissing": "缺少行为定义。",
+    "msgNoTimelineToSave": "没有可保存的区间。",
+    "msgTimelineFileUnsupported": "不支持此时间轴格式。",
+    "msgTimelineLoaded": "时间轴已加载。",
+    "msgTimelineLoadFailed": "时间轴加载失败，请检查 JSON。",
+    "msgTimelineKeyWarning": "未定义的按键：",
+    "btnLoad": "加载",
+    "btnLoadVideo": "选择视频",
+    "btnCancel": "取消",
+    "videoFileLabel": "视频文件",
+    "btnSaveTimeline": "保存",
+    "btnSaveBehaviors": "保存"
+  },
+  "zh-TW": {
+    "langLabel": "語言",
+    "videoSectionTitle": "影片",
+    "timelineSectionTitle": "時間軸",
+    "behaviorAddTitle": "新增行為",
+    "csvSectionTitle": "匯出 CSV",
+    "stateSectionTitle": "儲存 / 載入",
+    "stateLoadLabel": "狀態（時間軸與行為）：",
+    "stateNote": "影片本身不會儲存。請先載入同一影片，再載入 JSON。",
+    "stateDetailNote": "狀態包含行為和區間，其他選項可分別儲存。",
+    "templateLoadLabel": "行為範本：",
+    "templateNote": "範本保留既有區間，並更新相符按鍵的名稱和顏色。",
+    "btnPlay": "▶ 播放",
+    "btnPause": "⏸ 暫停",
+    "btnStop": "⏹ 停止",
+    "btnSpeedDown": "－ 速度",
+    "btnSpeedUp": "＋ 速度",
+    "behaviorNamePlaceholder": "行為名稱",
+    "behaviorKeyPlaceholder": "按鍵",
+    "btnAddBehavior": "新增",
+    "btnDeleteInterval": "刪除選取區間",
+    "noIntervalSelected": "點選彩色區間，再次點選或點選空白處取消選取。",
+    "selectedInterval": "已選取：{name}（{start}–{end}）",
+    "csvDownload": "下載 CSV",
+    "btnSaveState": "儲存",
+    "timelineLoadLabel": "時間軸：",
+    "editDialogTitle": "編輯行為",
+    "editNameLabel": "名稱：",
+    "editKeyLabel": "按鍵：",
+    "editColorLabel": "顏色：",
+    "timelineEmpty": "載入影片後顯示時間軸。",
+    "msgInputNameKey": "請輸入名稱和按鍵。",
+    "msgKeyUsed": "此按鍵已被使用。",
+    "msgNoBehaviorsToSave": "沒有可儲存的行為。",
+    "msgNoIntervalsToExport": "沒有可匯出的已完成區間。",
+    "msgStateFileUnsupported": "不支援此格式。",
+    "msgConfirmVideoReset": "載入影片將清除所有既有區間。請先儲存所需資料。是否繼續？",
+    "msgStateLoaded": "狀態已載入。請先載入影片再載入 JSON。",
+    "msgStateLoadFailed": "狀態載入失敗，請檢查 JSON。",
+    "msgTemplateLoadedKeepTimeline": "範本已載入，區間已保留。",
+    "msgTemplateLoadFailed": "範本載入失敗，請檢查 JSON。",
+    "msgBehaviorsFieldMissing": "缺少行為定義。",
+    "msgNoTimelineToSave": "沒有可儲存的區間。",
+    "msgTimelineFileUnsupported": "不支援此時間軸格式。",
+    "msgTimelineLoaded": "時間軸已載入。",
+    "msgTimelineLoadFailed": "時間軸載入失敗，請檢查 JSON。",
+    "msgTimelineKeyWarning": "未定義的按鍵：",
+    "btnLoad": "載入",
+    "btnLoadVideo": "選擇影片",
+    "btnCancel": "取消",
+    "videoFileLabel": "影片檔案",
+    "btnSaveTimeline": "儲存",
+    "btnSaveBehaviors": "儲存"
+  },
+  "ko": {
+    "langLabel": "언어",
+    "videoSectionTitle": "동영상",
+    "timelineSectionTitle": "타임라인",
+    "behaviorAddTitle": "행동 추가",
+    "csvSectionTitle": "CSV 내보내기",
+    "stateSectionTitle": "저장 / 불러오기",
+    "stateLoadLabel": "상태 (타임라인 + 행동):",
+    "stateNote": "동영상 자체는 저장되지 않습니다. JSON보다 먼저 같은 동영상을 불러오세요.",
+    "stateDetailNote": "상태에는 행동과 구간이 포함됩니다. 다른 옵션은 각각 저장합니다.",
+    "templateLoadLabel": "행동 템플릿:",
+    "templateNote": "템플릿은 기존 구간을 유지하고 일치하는 키의 이름과 색상을 갱신합니다.",
+    "btnPlay": "▶ 재생",
+    "btnPause": "⏸ 일시 정지",
+    "btnStop": "⏹ 정지",
+    "btnSpeedDown": "－ 속도",
+    "btnSpeedUp": "＋ 속도",
+    "behaviorNamePlaceholder": "행동 이름",
+    "behaviorKeyPlaceholder": "키",
+    "btnAddBehavior": "추가",
+    "btnDeleteInterval": "선택한 구간 삭제",
+    "noIntervalSelected": "색상 구간을 클릭하여 선택하고 다시 클릭하거나 빈 공간을 클릭하여 해제합니다.",
+    "selectedInterval": "선택됨: {name} ({start}–{end})",
+    "csvDownload": "CSV 다운로드",
+    "btnSaveState": "저장",
+    "timelineLoadLabel": "타임라인:",
+    "editDialogTitle": "행동 편집",
+    "editNameLabel": "이름:",
+    "editKeyLabel": "키:",
+    "editColorLabel": "색상:",
+    "timelineEmpty": "동영상을 불러오면 타임라인이 표시됩니다.",
+    "msgInputNameKey": "이름과 키를 입력하세요.",
+    "msgKeyUsed": "이미 사용 중인 키입니다.",
+    "msgNoBehaviorsToSave": "저장할 행동이 없습니다.",
+    "msgNoIntervalsToExport": "내보낼 완료 구간이 없습니다.",
+    "msgStateFileUnsupported": "지원하지 않는 형식입니다.",
+    "msgConfirmVideoReset": "동영상을 불러오면 모든 기존 구간이 삭제됩니다. 필요한 데이터를 먼저 저장하세요. 계속하시겠습니까?",
+    "msgStateLoaded": "상태를 불러왔습니다. 항상 JSON보다 먼저 동영상을 불러오세요.",
+    "msgStateLoadFailed": "상태 불러오기 실패. JSON을 확인하세요.",
+    "msgTemplateLoadedKeepTimeline": "템플릿을 불러왔습니다. 구간은 유지됩니다.",
+    "msgTemplateLoadFailed": "템플릿 불러오기 실패. JSON을 확인하세요.",
+    "msgBehaviorsFieldMissing": "행동 정의가 없습니다.",
+    "msgNoTimelineToSave": "저장할 구간이 없습니다.",
+    "msgTimelineFileUnsupported": "지원하지 않는 타임라인 형식입니다.",
+    "msgTimelineLoaded": "타임라인을 불러왔습니다.",
+    "msgTimelineLoadFailed": "타임라인 불러오기 실패. JSON을 확인하세요.",
+    "msgTimelineKeyWarning": "정의되지 않은 키: ",
+    "btnLoad": "불러오기",
+    "btnLoadVideo": "동영상 선택",
+    "btnCancel": "취소",
+    "videoFileLabel": "동영상 파일",
+    "btnSaveTimeline": "저장",
+    "btnSaveBehaviors": "저장"
+  }
+});
+        Object.assign(i18n.jp, {btnLoadVideo:"動画ファイルを選択",btnCancel:"キャンセル",videoFileLabel:"動画ファイル"});
+        Object.assign(i18n.en, {btnLoadVideo:"Select video file",btnCancel:"Cancel",videoFileLabel:"Video file"});
+        function t(k) { return i18n[currentLang][k] || i18n.en[k] || k; }
 
         function applyLanguage() {
+            document.documentElement.lang = currentLang === "jp" ? "ja" : currentLang;
+            btnLoadVideo.textContent = t("btnLoadVideo");
+            saveEditBtn.textContent = t("btnSaveState");
+            cancelEditBtn.textContent = t("btnCancel");
+            videoInfoNote.textContent = currentVideoFileName ? `${t("videoFileLabel")}: ${currentVideoFileName}` : "";
             document.getElementById("titleText").textContent = t("title");
             document.getElementById("langLabel").textContent = t("langLabel");
             document.getElementById("videoSectionTitle").textContent = t("videoSectionTitle");
@@ -535,19 +981,15 @@
             }
         }
 
-        /* 言語ボタン */
-        const btnLangJp = document.getElementById("btnLangJp");
-        const btnLangEn = document.getElementById("btnLangEn");
-        btnLangJp.addEventListener("click", () => {
-            currentLang = "jp";
-            btnLangJp.classList.add("active");
-            btnLangEn.classList.remove("active");
-            applyLanguage();
-        });
-        btnLangEn.addEventListener("click", () => {
-            currentLang = "en";
-            btnLangEn.classList.add("active");
-            btnLangJp.classList.remove("active");
+        const languageSelect = document.getElementById("languageSelect");
+        const locale = navigator.language || "en";
+        const detected = /^ja/i.test(locale) ? "jp" : /^zh/i.test(locale) ? (/TW|HK|MO|Hant/i.test(locale) ? "zh-TW" : "zh-CN") : locale.split("-")[0].toLowerCase();
+        currentLang = i18n[detected] ? detected : "en";
+        try { const saved = localStorage.getItem("bas.language"); if (i18n[saved]) currentLang = saved; } catch(e) {}
+        languageSelect.value = currentLang;
+        languageSelect.addEventListener("change", () => {
+            currentLang = languageSelect.value;
+            try { localStorage.setItem("bas.language", currentLang); } catch(e) {}
             applyLanguage();
         });
 
@@ -621,7 +1063,7 @@
             currentVideoFileName = file.name;
             videoFileNameSpan.textContent = file.name;
             videoInfoNote.textContent = currentVideoFileName
-                ? `Video file: ${currentVideoFileName}` : "";
+                ? `${t("videoFileLabel")}: ${currentVideoFileName}` : "";
 
             video.src = URL.createObjectURL(file);
             video.load();
@@ -942,7 +1384,7 @@
         ============================ */
         document.addEventListener("keydown", e => {
             const tag = e.target.tagName?.toLowerCase();
-            if (tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
+            if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || tag === "select" || tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
             if (e.key === "Delete") {
                 if (deleteSelectedInterval()) e.preventDefault();
                 return;
@@ -963,8 +1405,9 @@
                 return;
             }
             let csv = "behavior,key,start_sec,end_sec,duration_sec\n";
+            const csvField = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
             done.forEach(iv => {
-                csv += `${iv.behaviorName},${iv.key},${iv.start.toFixed(3)},${iv.end.toFixed(3)},${iv.duration.toFixed(3)}\n`;
+                csv += `${csvField(iv.behaviorName)},${csvField(iv.key)},${iv.start.toFixed(3)},${iv.end.toFixed(3)},${iv.duration.toFixed(3)}\n`;
             });
             const blob = new Blob([csv], { type: "text/csv" });
             const url = URL.createObjectURL(blob);
@@ -1011,7 +1454,7 @@
                     });
                     currentVideoFileName = obj.videoName || null;
                     videoInfoNote.textContent = currentVideoFileName
-                        ? `Video file (saved with state): ${currentVideoFileName}` : "";
+                        ? `${t("videoFileLabel")}: ${currentVideoFileName}` : "";
                     updateTimeline();
                     alert(t("msgStateLoaded"));
                 } catch (err) {
