@@ -28,10 +28,21 @@ test('legacy template and invalid import preserve definitions',async({page})=>{
   await expect(page.locator('.record-btn')).toContainText('Looking');
   await expect(page.locator('.record-btn')).toHaveCount(1);
 });
-test('video timing and state roundtrip',async({page})=>{
-  page.on('dialog',d=>d.accept());
-  await page.locator('#videoFile').setInputFiles('tests/fixture.mp4');
-  await expect.poll(()=>page.locator('#video').evaluate(v=>v.readyState)).toBeGreaterThan(0);
+for(const format of ['mp4','webm']) test('video timing and state roundtrip '+format,async({page})=>{
+  const dialogs=[];
+  page.on('dialog',d=>{dialogs.push(d.message());return d.accept();});
+  const mime=format==='mp4'?'video/mp4; codecs="avc1.64000d"':'video/webm; codecs="vp8"';
+  const support=await page.locator('#video').evaluate((v,m)=>v.canPlayType(m),mime);
+  console.log('Codec support',format,JSON.stringify(support));
+  test.skip(!support,'Browser reports no decoder for '+mime);
+  await page.evaluate(()=>{window.mediaDiagnostics=[];const v=document.querySelector('#video');for(const event of ['loadstart','loadedmetadata','canplay','error','abort','stalled'])v.addEventListener(event,()=>window.mediaDiagnostics.push({event,readyState:v.readyState,error:v.error?.message,code:v.error?.code}));});
+  await page.locator('#videoFile').setInputFiles('tests/fixture.'+format);
+  try {
+    await expect.poll(()=>page.locator('#video').evaluate(v=>v.readyState),{timeout:20000}).toBeGreaterThan(0);
+  } catch(e) {
+    console.log('Media diagnostics',JSON.stringify(await page.evaluate(()=>window.mediaDiagnostics)),JSON.stringify(dialogs));
+    throw e;
+  }
   await page.locator('#behaviorName').fill('Looking');
   await page.locator('#behaviorKey').fill('l');
   await page.locator('#addBehaviorBtn').click();
