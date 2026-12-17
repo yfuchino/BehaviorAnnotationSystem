@@ -24,7 +24,9 @@ test('legacy template and invalid import preserve definitions',async({page})=>{
   const load=async obj=>input.setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
   await load({type:'behaviors_template',version:1,behaviors:[{name:'Looking',key:'l',color:'#123456',openIntervalIndex:99}]});
   await expect(page.locator('.record-btn')).toContainText('Looking');
+  const rejected=page.waitForEvent('dialog');
   await load({behaviors:[{name:'Broken',key:'l',color:'bad'}]});
+  expect((await rejected).type()).toBe('alert');
   await expect(page.locator('.record-btn')).toContainText('Looking');
   await expect(page.locator('.record-btn')).toHaveCount(1);
 });
@@ -51,6 +53,8 @@ for(const format of ['mp4','webm']) test('video timing and state roundtrip '+for
   await expect.poll(()=>page.locator('#video').evaluate(v=>v.paused)).toBe(false);
   await page.locator('.record-btn').click();
   await expect(page.locator('.active-label')).toHaveCount(1);
+  const started=await page.locator('#video').evaluate(v=>v.currentTime);
+  await expect.poll(()=>page.locator('#video').evaluate(v=>v.currentTime)).toBeGreaterThan(started+0.2);
   await page.locator('#stopBtn').click();
   await expect(page.locator('.active-label')).toHaveCount(0);
   const download=page.waitForEvent('download');
@@ -59,8 +63,12 @@ for(const format of ['mp4','webm']) test('video timing and state roundtrip '+for
   const fs=require('node:fs/promises');
   const data=JSON.parse(await fs.readFile(await file.path(),'utf8'));
   expect(data.intervals).toHaveLength(1);
-  expect(data.intervals[0].duration).toBeGreaterThanOrEqual(0);
+  expect(data.intervals[0].duration).toBeGreaterThan(0);
+  await page.locator('.timeline-interval').click();
+  await page.locator('#deleteSelectedIntervalBtn').click();
+  await expect(page.locator('.timeline-interval')).toHaveCount(0);
   await page.locator('#loadStateInput').setInputFiles(await file.path());
+  await expect(page.locator('#loadStateFileName')).not.toBeEmpty();
   await expect(page.locator('.timeline-interval')).toHaveCount(1);
   const csvDownload=page.waitForEvent('download');
   await page.locator('#downloadCsvBtn').click();
@@ -71,10 +79,39 @@ for(const format of ['mp4','webm']) test('video timing and state roundtrip '+for
   const importState=async obj=>{
     const dialog=page.waitForEvent('dialog');
     await page.locator('#loadStateInput').setInputFiles({name:'state.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
-    await dialog;
+    expect((await dialog).type()).toBe('alert');
   };
   await importState({...data,intervals:[{...data.intervals[0],start:-1}]});
   await expect(page.locator('.timeline-interval')).toHaveCount(1);
   await importState({...data,videoName:'wrong.mp4'});
+  await expect(page.locator('.timeline-interval')).toHaveCount(1);
+});
+
+test('legacy timeline, template preservation and video replacement protection',async({page})=>{
+  let cancel=false;
+  page.on('dialog',d=>d.type()==='confirm'&&cancel?d.dismiss():d.accept());
+  const video=page.locator('#video');
+  await page.locator('#videoFile').setInputFiles('tests/fixture.webm');
+  await expect.poll(()=>video.evaluate(v=>v.readyState),{timeout:20000}).toBeGreaterThan(0);
+  const load=async(id,obj,name)=>page.locator(id).setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
+  const interval={key:'l',behaviorName:'Looking',color:'#123456',start:1,end:2,duration:1};
+  await load('#loadTimelineInput',{type:'timeline_only',version:1,videoName:'fixture.webm',intervals:[interval]},'legacy-timeline.json');
+  await expect(page.locator('.timeline-interval')).toHaveCount(1);
+  await expect(page.locator('.record-btn')).toContainText('Looking');
+  await load('#loadBehaviorsInput',{type:'behaviors_template',version:1,behaviors:[{name:'Speaking',key:'s',color:'#654321'}]},'legacy-template.json');
+  await expect(page.locator('.record-btn')).toHaveCount(2);
+  await expect(page.locator('.timeline-interval')).toHaveCount(1);
+  const src=await video.getAttribute('src');
+  cancel=true;
+  const confirmation=page.waitForEvent('dialog');
+  await page.locator('#videoFile').setInputFiles('tests/fixture.webm');
+  expect((await confirmation).type()).toBe('confirm');
+  await expect(video).toHaveAttribute('src',src);
+  await expect(page.locator('.timeline-interval')).toHaveCount(1);
+  cancel=false;
+  const error=page.waitForEvent('dialog',{predicate:d=>d.type()==='alert'});
+  await page.locator('#videoFile').setInputFiles({name:'broken.webm',mimeType:'video/webm',buffer:Buffer.from('not a video')});
+  await error;
+  await expect(video).toHaveAttribute('src',src);
   await expect(page.locator('.timeline-interval')).toHaveCount(1);
 });
