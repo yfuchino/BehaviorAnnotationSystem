@@ -937,7 +937,7 @@
             saveEditBtn.textContent = t("btnSaveState");
             cancelEditBtn.textContent = t("btnCancel");
             videoInfoNote.textContent = currentVideoFileName ? `${t("videoFileLabel")}: ${currentVideoFileName}` : "";
-            document.getElementById("titleText").textContent = t("title");
+            document.getElementById("titleText").textContent = t("title") + " v1.2.1-dev";
             document.getElementById("langLabel").textContent = t("langLabel");
             document.getElementById("videoSectionTitle").textContent = t("videoSectionTitle");
             document.getElementById("timelineSectionTitle").textContent = t("timelineSectionTitle");
@@ -977,9 +977,7 @@
             behaviorKeyInput.placeholder = t("behaviorKeyPlaceholder");
 
             const d = video.duration;
-            if (!isFinite(d) || d <= 0) {
-                timelineContainer.textContent = t("timelineEmpty");
-            }
+            updateTimeline();
         }
 
         const languageSelect = document.getElementById("languageSelect");
@@ -1106,6 +1104,7 @@
         stopBtn.addEventListener("click", () => { closeOpen(video.currentTime); video.pause(); if(videoIdentity) video.currentTime = 0; });
         video.addEventListener("ended",()=>closeOpen(video.duration));
         video.addEventListener("seeking",()=>closeOpen(lastTime));
+        video.addEventListener("seeked",()=>{lastTime=video.currentTime;});
         video.addEventListener("ratechange",updateSpeedLabel);
 
         video.addEventListener("timeupdate", () => {
@@ -1138,7 +1137,7 @@
             if (!b) return;
             if (video.paused || loadingVideo || video.seeking || !Number.isFinite(video.duration)) return;
 
-            const tNow = video.currentTime;
+            const tNow = video.currentTime; lastTime = tNow;
             if (b.openIntervalIndex == null) {
                 const intervalIndex = intervals.length;
                 intervals.push({
@@ -1202,7 +1201,7 @@
         ============================ */
         function updateTimeline() {
             const d = video.duration;
-            if (!isFinite(d) || d <= 0) {
+            if ((!isFinite(d) || d <= 0) && !behaviors.length) {
                 timelineContainer.textContent = t("timelineEmpty");
                 updateSelectedIntervalControls();
                 return;
@@ -1291,7 +1290,7 @@
                 bar.appendChild(now);
 
                 intervals
-                    .filter(iv => iv.key === b.key && iv.end != null)
+                    .filter(iv => isFinite(d) && d > 0 && iv.key === b.key && iv.end != null)
                     .forEach(iv => {
                         const seg = document.createElement("div");
                         seg.className = "timeline-interval";
@@ -1450,19 +1449,19 @@
             const blob = new Blob([json], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = url; a.download = "behavior_state.json"; a.click(); dirty = false;
+            a.href = url; a.download = "behavior_state.json"; a.click(); /* Keep the warning: browser download completion is not observable. */
             URL.revokeObjectURL(url);
         });
 
         function validateBehaviors(list) {
             if (!Array.isArray(list)) throw Error("behaviors");
             const seen=new Set();
-            return list.map(b=>{ if(!b || typeof b.name!=="string" || !b.name.trim() || typeof b.key!=="string" || b.key.length!==1 || seen.has(b.key.toLowerCase()) || !/^#[0-9a-f]{6}$/i.test(b.color)) throw Error("behavior"); seen.add(b.key.toLowerCase()); return {name:b.name,key:b.key.toLowerCase(),color:b.color,openIntervalIndex:null}; });
+            return list.map(b=>{ if(!b || typeof b.name!=="string" || !b.name.trim() || typeof b.key!=="string" || b.key.length!==1 || !b.key.trim() || seen.has(b.key.toLowerCase()) || !/^#[0-9a-f]{6}$/i.test(b.color)) throw Error("behavior"); seen.add(b.key.toLowerCase()); return {name:b.name,key:b.key.toLowerCase(),color:b.color,openIntervalIndex:null}; });
         }
         function validateIntervals(list) {
             if(!Array.isArray(list)) throw Error("intervals");
             const open=new Set();
-            return list.map(iv=>{ if(!iv || typeof iv.key!=="string" || iv.key.length!==1 || typeof iv.behaviorName!=="string" || !/^#[0-9a-f]{6}$/i.test(iv.color) || !Number.isFinite(iv.start) || iv.start<0 || (videoIdentity && iv.start>videoIdentity.duration+0.001)) throw Error("interval");
+            return list.map(iv=>{ if(!iv || typeof iv.key!=="string" || iv.key.length!==1 || !iv.key.trim() || typeof iv.behaviorName!=="string" || !/^#[0-9a-f]{6}$/i.test(iv.color) || !Number.isFinite(iv.start) || iv.start<0 || (videoIdentity && iv.start>videoIdentity.duration+0.001)) throw Error("interval");
                 const key=iv.key.toLowerCase();
                 if(iv.end==null){if(open.has(key))throw Error("duplicate open");open.add(key);return {...iv,key,end:null,duration:null};}
                 if(!Number.isFinite(iv.end)||iv.end<iv.start||(videoIdentity&&iv.end>videoIdentity.duration+0.001)||!Number.isFinite(iv.duration)||Math.abs(iv.duration-(iv.end-iv.start))>0.001)throw Error("time");
@@ -1477,10 +1476,12 @@
         function importJSON(input, label, kind) {
             input.addEventListener("change",e=>{
                 const file=e.target.files[0]; e.target.value=""; if(!file||loadingVideo)return;
+                const identityAtRead=videoIdentity;
                 const reader=new FileReader();
                 reader.onerror=()=>alert(t("invalidData"));
                 reader.onload=ev=>{
                     try {
+                        if(loadingVideo || identityAtRead!==videoIdentity) throw Error("video changed");
                         const obj=JSON.parse(ev.target.result);
                         if(!obj || (obj.version!=null&&obj.version!==1) || (obj.type && obj.type!==kind && !(kind==="behaviors_template"&&obj.type==="full_state") && !(kind==="timeline_only"&&obj.type==="full_state")))throw Error("type");
                         let bs=kind==="timeline_only"?behaviors.map(b=>({...b})):validateBehaviors(obj.behaviors);
