@@ -338,7 +338,7 @@
             </label>
         </div>
         <div class="note" id="templateNoteText">
-            ※ 行動テンプレート読込では、行動だけを読み込み、区間データはリセットされます。<br>
+            ※ 行動テンプレート読込では、既存の区間データを保持し、同じキーの行動名と色を更新します。<br>
             ※ 別の動画でも同じキー配置・行動名・色を再利用できます。
         </div>
     </div> -->
@@ -391,7 +391,7 @@
                 stateDetailNote: "※「状態を保存」は行動定義とタイムライン（区間データ）の両方を保存します。<br>※ タイムラインだけ保存したい場合は「タイムラインのみ保存」、行動だけ保存したい場合は「行動テンプレートのみ保存」を使用してください。",
                 templateSectionTitle: "行動テンプレート / Behavior Templates",
                 templateLoadLabel: "行動テンプレート:",
-                templateNote: "※ 行動テンプレート読込では、行動だけを読み込み、区間データはリセットされます。<br>※ 別の動画でも同じキー配置・行動名・色を再利用できます。",
+                templateNote: "※ 行動テンプレート読込では、既存の区間データを保持し、同じキーの行動名と色を更新します。<br>※ 別の動画でも同じキー配置・行動名・色を再利用できます。",
                 btnPlay: "▶ 再生",
                 btnPause: "⏸ 一時停止",
                 btnStop: "⏹ 停止",
@@ -418,7 +418,8 @@
                 msgNoBehaviorsToSave: "保存できる行動定義がありません。",
                 msgNoIntervalsToExport: "書き出せる区間がありません。",
                 msgStateFileUnsupported: "このファイルは対応していません。",
-                msgStateLoaded: "状態を読み込みました。必要に応じて同じ動画ファイルを選択してから再生してください。",
+                msgConfirmVideoReset: "動画を読み込むと現在の区間データがすべて消去されます。必要なデータは先に保存してください。続行しますか？",
+                msgStateLoaded: "状態を読み込みました。動画は状態ファイルより先に読み込んでください。",
                 msgStateLoadFailed: "状態ファイルの読み込みに失敗しました。JSON形式を確認してください。",
                 msgTemplateLoadedKeepTimeline: "行動テンプレートを読み込みました（既存のタイムラインは保持されています）。",
                 msgTemplateLoadFailed: "行動テンプレートの読み込みに失敗しました。JSON形式を確認してください。",
@@ -444,7 +445,7 @@
                 stateDetailNote: "※ \"Save state\" stores both behavior definitions and the full timeline (interval data).<br>※ To save only the timeline, use \"Save timeline only\"; to save only behavior definitions, use \"Save behavior template only\".",
                 templateSectionTitle: "Behavior Templates",
                 templateLoadLabel: "Behavior template:",
-                templateNote: "※ Loading a behavior template only changes behavior definitions; interval data can be reset as needed.<br>※ You can reuse the same behavior/key/color layout across different videos.",
+                templateNote: "※ Loading a behavior template preserves existing intervals and updates names and colors for matching keys.<br>※ You can reuse the same behavior/key/color layout across different videos.",
                 btnPlay: "▶ Play",
                 btnPause: "⏸ Pause",
                 btnStop: "⏹ Stop",
@@ -471,7 +472,8 @@
                 msgNoBehaviorsToSave: "No behavior definitions to save.",
                 msgNoIntervalsToExport: "No finished intervals to export.",
                 msgStateFileUnsupported: "This file format is not supported.",
-                msgStateLoaded: "State has been loaded. Please select the same video file if necessary, then play.",
+                msgConfirmVideoReset: "Loading a video will erase all current intervals. Save any data you need first. Continue?",
+                msgStateLoaded: "State loaded. Always load the video before the state file.",
                 msgStateLoadFailed: "Failed to load the state file. Please check JSON format.",
                 msgTemplateLoadedKeepTimeline: "Behavior template loaded. Existing timeline was kept.",
                 msgTemplateLoadFailed: "Failed to load behavior template. Please check JSON format.",
@@ -498,7 +500,7 @@
             document.getElementById("stateLoadLabel").textContent = t("stateLoadLabel");
             document.getElementById("templateLoadLabel").textContent = t("templateLoadLabel");
             document.getElementById("stateNoteText").innerHTML = t("stateNote");
-            document.getElementById("stateDetailNoteText").innerHTML = t("stateDetailNote");
+            document.getElementById("stateDetailNoteText").innerHTML = t("stateDetailNote") + "<br>" + t("templateNote");
             document.getElementById("timelineLoadLabel").textContent = t("timelineLoadLabel");
 
             // file load buttons
@@ -612,7 +614,12 @@
             const file = e.target.files[0];
             if (!file) return;
 
+            if (intervals.length > 0 && !confirm(t("msgConfirmVideoReset"))) {
+                e.target.value = "";
+                return;
+            }
             currentVideoFileName = file.name;
+            videoFileNameSpan.textContent = file.name;
             videoInfoNote.textContent = currentVideoFileName
                 ? `Video file: ${currentVideoFileName}` : "";
 
@@ -623,17 +630,13 @@
             selectedInterval = null;
             behaviors.forEach(b => b.openIntervalIndex = null);
             updateTimeline();
+            e.target.value = "";
         });
 
 
         btnLoadVideo.addEventListener("click", () => videoFileInput.click());
 
-        videoFileInput.addEventListener("change", e => {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            videoFileNameSpan.textContent = file.name;
-        });
+        video.addEventListener("loadedmetadata", updateTimeline);
 
 
 
@@ -1030,7 +1033,7 @@
             if (behaviors.length === 0) {
                 alert(t("msgNoBehaviorsToSave")); return;
             }
-            const data = { type: "behaviors_template", version: 1, behaviors: behaviors };
+            const data = { type: "behaviors_template", version: 1, behaviors: behaviors.map(({name, key, color}) => ({name, key, color})) };
             const json = JSON.stringify(data, null, 2);
             const blob = new Blob([json], { type: "application/json" });
             const url = URL.createObjectURL(blob);
@@ -1050,7 +1053,8 @@
                     if (Array.isArray(obj.behaviors)) {
                         const newBehaviors = obj.behaviors;
                         newBehaviors.forEach(b => {
-                            if (typeof b.openIntervalIndex !== "number") b.openIntervalIndex = null;
+                            const index = intervals.findIndex(iv => iv.key === b.key && iv.end == null);
+                            b.openIntervalIndex = index < 0 ? null : index;
                         });
                         intervals.forEach(iv => {
                             const matched = newBehaviors.find(b => b.key === iv.key);
