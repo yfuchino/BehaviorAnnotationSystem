@@ -4,8 +4,15 @@ All notable changes to BAS are documented here. Version labels follow [Semantic 
 
 ## [Unreleased]
 
-- Browser and mobile-device regression testing.
-- Multilingual README documentation and native-speaker translation review.
+### 1.2.1-dev
+- Validate JSON before replacing data; check video metadata and preserve existing data on cancellation or failed video probe.
+- Close active intervals on stop, seek and video end; prevent negative durations.
+- Preserve unmatched behavior definitions and reconstruct active intervals on import.
+- Add CSV UTF-8 BOM and formula-field protection, unsaved-change warning and accessible edit buttons.
+- Display behavior definitions before loading video; guard asynchronous imports against video changes.
+- Add Playwright CI for Chromium, Firefox, WebKit, Chrome and Edge. Run 49959234607: 19 passed, 1 skipped (Chromium H.264), 0 failed.
+- Add ten-language user documentation and citation metadata.
+- Pending: native-device testing, full historical compatibility, native-speaker review and formal release.
 
 ## [1.2.0] — Pre-release candidate
 
@@ -57,7 +64,7 @@ Snapshot: [47f70d7d](https://github.com/yfuchino/BehaviorAnnotationSystem/commit
 
 - Video files are not embedded in JSON. Load the original video before restoring saved state or timeline data.
 - Browser codec support determines which videos can play.
-- Unmatched template keys retain their interval data but are not displayed without corresponding behavior definitions.
+- In 1.2.1-dev, unmatched template keys retain intervals and corresponding definitions; earlier snapshots could hide unmatched intervals.
 
 ## Historical record
 
