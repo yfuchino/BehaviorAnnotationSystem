@@ -28,12 +28,13 @@ test('legacy template and invalid import preserve definitions',async({page})=>{
   await expect(page.locator('.record-btn')).toContainText('Looking');
   await expect(page.locator('.record-btn')).toHaveCount(1);
 });
-for(const format of ['mp4','webm']) test('video timing and state roundtrip '+format,async({page})=>{
+for(const format of ['mp4','webm']) test('video timing and state roundtrip '+format,async({page},testInfo)=>{
   const dialogs=[];
   page.on('dialog',d=>{dialogs.push(d.message());return d.accept();});
   const mime=format==='mp4'?'video/mp4; codecs="avc1.64000d"':'video/webm; codecs="vp8"';
   const support=await page.locator('#video').evaluate((v,m)=>v.canPlayType(m),mime);
   console.log('Codec support',format,JSON.stringify(support));
+  if(format==='mp4' && ['chrome','msedge'].includes(testInfo.project.name)) expect(support,'MP4 support required in branded browsers').not.toBe('');
   test.skip(!support,'Browser reports no decoder for '+mime);
   await page.evaluate(()=>{window.mediaDiagnostics=[];const v=document.querySelector('#video');for(const event of ['loadstart','loadedmetadata','canplay','error','abort','stalled'])v.addEventListener(event,()=>window.mediaDiagnostics.push({event,readyState:v.readyState,error:v.error?.message,code:v.error?.code}));});
   await page.locator('#videoFile').setInputFiles('tests/fixture.'+format);
@@ -60,5 +61,20 @@ for(const format of ['mp4','webm']) test('video timing and state roundtrip '+for
   expect(data.intervals).toHaveLength(1);
   expect(data.intervals[0].duration).toBeGreaterThanOrEqual(0);
   await page.locator('#loadStateInput').setInputFiles(await file.path());
+  await expect(page.locator('.timeline-interval')).toHaveCount(1);
+  const csvDownload=page.waitForEvent('download');
+  await page.locator('#downloadCsvBtn').click();
+  const csv=await fs.readFile(await (await csvDownload).path(),'utf8');
+  expect(csv.startsWith('\uFEFF')).toBe(true);
+  expect(csv).toContain('behavior,key,start_sec,end_sec,duration_sec');
+  expect(csv).toContain('"Looking","l"');
+  const importState=async obj=>{
+    const dialog=page.waitForEvent('dialog');
+    await page.locator('#loadStateInput').setInputFiles({name:'state.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(obj))});
+    await dialog;
+  };
+  await importState({...data,intervals:[{...data.intervals[0],start:-1}]});
+  await expect(page.locator('.timeline-interval')).toHaveCount(1);
+  await importState({...data,videoName:'wrong.mp4'});
   await expect(page.locator('.timeline-interval')).toHaveCount(1);
 });
